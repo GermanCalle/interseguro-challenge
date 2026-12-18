@@ -1,0 +1,22 @@
+{
+  "name": "stats-api",
+  "version": "1.0.0",
+  "main": "src/server.js",
+  "scripts": {
+    "test": "jest",
+    "start": "node src/server.js"
+  },
+  "private": true,
+  "type": "commonjs",
+  "engines": {
+    "node": ">=26"
+  },
+  "dependencies": {
+    "express": "5.3.0",
+    "jsonwebtoken": "9.0.3"
+  },
+  "devDependencies": {
+    "jest": "30.5.2",
+    "supertest": "7.3.2"
+  }
+}
