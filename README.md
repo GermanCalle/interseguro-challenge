@@ -125,7 +125,7 @@ Cada test lleva en el nombre el criterio de aceptación (CA) que cubre:
 | CA6 | JWT protege las APIs (opcional) | — | `TestCA6_*`, `app.test.js` | ✔ |
 | CA7 | Entradas inválidas → 400 con mensaje | `TestCA7_InvalidInput` | `TestCA7_*`, `app.test.js` | ✔ |
 | CA8 | Docker + comunicación HTTP real | — | — | ✔ (`scripts/e2e.sh`) |
-| CA9 | Despliegue en la nube | — | — | pendiente |
+| CA9 | Despliegue en la nube | — | — | ✔ (contra Cloud Run) |
 | CA10 | Frontend que consume las APIs (opcional) | — | `TestCA10_ServesFrontendWhenConfigured` | ✔ |
 
 ## Decisiones técnicas
@@ -161,8 +161,32 @@ node-api/
   src/auth.js             middleware JWT
 e2e/                      tests de punta a punta
 scripts/e2e.sh            levanta Compose y corre los tests de punta a punta
+deploy/deploy.sh          despliegue a Cloud Run
 ```
 
-## Despliegue
+## Despliegue en Google Cloud Run
 
-Pendiente: Google Cloud Run, un servicio por API, con las imágenes en Artifact Registry.
+| Servicio | URL |
+|---|---|
+| Frontend + qr-api | https://qr-api-163748908792.us-central1.run.app |
+| stats-api | https://stats-api-163748908792.us-central1.run.app |
+
+- Un servicio de Cloud Run por API, en `us-central1`. qr-api llama a stats-api por su URL HTTPS (`STATS_API_URL`).
+- Cloud Build construye las imágenes a partir de los mismos Dockerfiles que se usan en local y las guarda en Artifact Registry.
+- `min-instances=0` y `max-instances=1`: sin tráfico no hay instancias corriendo, y no puede escalar por encima de una. La primera petición después de un rato sin uso tarda unos segundos (arranque en frío); por eso el timeout de qr-api hacia stats-api es de 15 s.
+- `JWT_SECRET`, `DEMO_USER` y `DEMO_PASSWORD` se pasan como variables de entorno del servicio desde un `.env` que no se versiona. En producción irían en Secret Manager.
+
+Para desplegar de nuevo, con un proyecto de GCP activo en `gcloud` y las APIs de Cloud Run, Artifact Registry y Cloud Build habilitadas:
+
+```bash
+./deploy/deploy.sh
+```
+
+Los tests de punta a punta corren igual contra la nube:
+
+```bash
+set -a; source .env; set +a
+QR_API_URL=https://qr-api-163748908792.us-central1.run.app \
+STATS_API_URL=https://stats-api-163748908792.us-central1.run.app \
+node --test e2e/*.test.mjs
+```
