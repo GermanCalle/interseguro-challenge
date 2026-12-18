@@ -1,0 +1,27 @@
+services:
+  stats-api:
+    build: ./node-api
+    environment:
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env}
+    ports:
+      - "3000:3000"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:3000/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  qr-api:
+    build: ./go-api
+    environment:
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env}
+      DEMO_USER: ${DEMO_USER:?set DEMO_USER in .env}
+      DEMO_PASSWORD: ${DEMO_PASSWORD:?set DEMO_PASSWORD in .env}
+      STATS_API_URL: http://stats-api:3000
+    ports:
+      - "8080:8080"
+    depends_on:
+      stats-api:
+        condition: service_healthy
+    restart: unless-stopped
