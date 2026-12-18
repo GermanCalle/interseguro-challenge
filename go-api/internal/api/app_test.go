@@ -5,6 +5,8 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -272,5 +274,24 @@ func assertMatrix(t *testing.T, label string, got, want [][]float64) {
 				t.Fatalf("%s[%d][%d] = %v, want %v", label, i, j, got[i][j], want[i][j])
 			}
 		}
+	}
+}
+
+func TestCA10_ServesFrontendWhenConfigured(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "index.html"), []byte("<h1>QR</h1>"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	app := New(Config{JWTSecret: testSecret, StaticDir: dir, Stats: stats.NewClient("http://unused", time.Second)})
+
+	req := httptest.NewRequest(http.MethodGet, "/", nil)
+	resp, err := app.Test(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	body, _ := io.ReadAll(resp.Body)
+	if resp.StatusCode != http.StatusOK || !strings.Contains(string(body), "<h1>QR</h1>") {
+		t.Fatalf("status = %d, body = %q", resp.StatusCode, body)
 	}
 }

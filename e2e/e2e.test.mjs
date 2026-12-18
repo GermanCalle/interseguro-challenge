@@ -110,3 +110,10 @@ test('CA7: invalid matrices are rejected with 400 and a message', async () => {
   assert.equal(stats.status, 400);
   assert.equal(typeof stats.body.error, 'string');
 });
+
+test('CA10: the Go API serves the frontend', async () => {
+  const res = await fetch(`${QR_API_URL}/`);
+  const html = await res.text();
+  assert.equal(res.status, 200);
+  assert.match(html, /Factorización QR/);
+});
