@@ -1,0 +1,25 @@
+# OS / editors
+.DS_Store
+.idea/
+.vscode/
+*.swp
+
+# Env / secrets
+.env
+.env.*
+!.env.example
+
+# Go
+go-api/bin/
+*.test
+*.out
+coverage.*
+
+# Node
+node_modules/
+npm-debug.log*
+coverage/
+dist/
+
+# Docker / local
+*.log
